@@ -46,10 +46,9 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\TutorialInfo\Scripts\Readme.cs" />
-    <Compile Include="Assets\Scripts\AutoShow.cs" />
+    <Compile Include="Assets\Scripts\RotateToMouse.cs" />
+    <None Include="Assets\Shader\include\ParallaxCardCommon.hlsl" />
     <None Include="Assets\Shader\ParallaxCard.shader" />
-    <None Include="Assets\Shader\Card.shader" />
-    <None Include="Assets\Shader\include\ParallaxCardCommon.cginc" />
     <Reference Include="UnityEngine">
       <HintPath>D:\Chanj\Tools\unity\2022.3.43f1c1\2022.3.62f2c1\Editor\Data\Managed\UnityEngine\UnityEngine.dll</HintPath>
     </Reference>

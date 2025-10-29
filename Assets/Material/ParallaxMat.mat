@@ -28,7 +28,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BackgroundTex:
-        m_Texture: {fileID: 2800000, guid: b8408ad3188ca4e49bbca66138e5b955, type: 3}
+        m_Texture: {fileID: 2800000, guid: 201f68ccfa403954c848bd2c672c29be, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BaseMap:
@@ -60,7 +60,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: d8a51a86a1e2d464d882d2a293d9c15d, type: 3}
+        m_Texture: {fileID: 2800000, guid: bc26e31898ee4234497732856a636687, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
@@ -95,7 +95,7 @@ Material:
     m_Floats:
     - _AlphaClip: 0
     - _AlphaToMask: 0
-    - _BgDepth: 1
+    - _BgDepth: 0.2
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
@@ -113,7 +113,7 @@ Material:
     - _Glossiness: 0
     - _GlossyReflections: 0
     - _Light: 1.5
-    - _MainDepth: 1
+    - _MainDepth: 0.1
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005
@@ -131,7 +131,9 @@ Material:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _FlowVector2AndSpeed: {r: 0, g: 0.5, b: 0.02, a: 0}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - __FlowVector2AndSpeed: {r: 0, g: 0.5, b: 0.02, a: 0}
   m_BuildTextureStacks: []
 --- !u!114 &4874766612111631725
 MonoBehaviour:

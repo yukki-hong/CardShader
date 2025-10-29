@@ -9,6 +9,7 @@ Shader "Custom/CardShaders/Parallax"
         [Space(50)]
         _BackgroundTex("BackgroundTex", 2D) = "white" {}
         _BgDepth ("BgTex Depth", Float) = 2.0
+        _FlowVector2AndSpeed("Flow Speed", Vector) = (0,0,0,0)
         
         [Space(50)]
         _FrameTex("FrameTextrue", 2D) = "white" {}
@@ -30,21 +31,8 @@ Shader "Custom/CardShaders/Parallax"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-            struct appdata
-            {
-                float4 vertex : POSITION;
-                float2 uv : TEXCOORD0;
-            };
-
-            struct v2f
-            {
-                float2 main_uv : TEXCOORD0;
-                float2 frame_uv : TEXCOORD1;
-                float2 background_uv :TEXCOORD2;
-                float2 back_uv : TEXCOORD3;
-                float4 pos : SV_POSITION;
-            };
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "include/ParallaxCardCommon.hlsl"
             
             SAMPLER(sampler_MainTex);
             TEXTURE2D(_MainTex);
@@ -55,6 +43,7 @@ Shader "Custom/CardShaders/Parallax"
             TEXTURE2D(_BackgroundTex);
             float4 _BackgroundTex_ST;
             float _BgDepth;
+            vector _FlowVector2AndSpeed;
             
             SAMPLER(sampler_FrameTex);
             TEXTURE2D(_FrameTex);
@@ -66,35 +55,67 @@ Shader "Custom/CardShaders/Parallax"
             TEXTURE2D(_BackTex);
             float4 _BackTex_ST;
  
-            v2f vert (appdata v)
+            V2FData vert (VertexData v)
             {
-                v2f o;
+                V2FData o;
+                
                 o.pos = TransformObjectToHClip(v.vertex);
+                o.pos_ws = TransformObjectToWorld(v.vertex);
+                o.normal_ws = normalize(TransformObjectToWorldNormal(v.normal));
+                o.tangent_ws = normalize(TransformObjectToWorldDir(v.tangent));
+                o.bitangent_ws = normalize(cross(o.normal_ws, o.tangent_ws))* v.tangent.w;
                 // v.uv * _MainTex_ST.xy + _MainTex_ST.zw 
-                o.main_uv = TRANSFORM_TEX(v.uv, _MainTex);
-                o.frame_uv = TRANSFORM_TEX(v.uv, _FrameTex);
-                o.background_uv = TRANSFORM_TEX(v.uv, _BackgroundTex);
-                o.back_uv = TRANSFORM_TEX(v.uv, _BackTex);
+                o.uv = v.uv;
                 
                 return o;
             }
 
-            float4 frag (v2f i, float facing :VFACE) : SV_Target
+
+            float2 CaculateDepthUV(float depth, float3 view_dir, float2 uv)
             {
-                
+                float cos = dot(normalize(view_dir), float3(0,0,-1));
+                float view_depth = depth / cos;
+                float2 depth_uv = uv.xy + view_depth* normalize(view_dir).xy;
+
+                return depth_uv.xy;
+            }
+            
+            float4 frag (V2FData i, float facing :VFACE) : SV_Target
+            {
+                // 卡牌背面
                 if (facing < 0)
                 {
-                    i.back_uv.x = 1 - i.back_uv.x;
-                    float4 col = SAMPLE_TEXTURE2D(_BackTex, sampler_BackTex, i.back_uv);
+                    i.uv.x = 1 - i.uv.x;
+                    float4 col = SAMPLE_TEXTURE2D(_BackTex, sampler_BackTex, i.uv);
                     return col;
                 }
+
+                // 顶点位置对应的切向变换矩阵
+                float3 bitangent_ws = normalize(i.bitangent_ws);
+                float3 normal_ws = normalize(i.normal_ws);
+                float3 tangent_ws = normalize(i.tangent_ws);
                 
-                float4 bg_col = SAMPLE_TEXTURE2D(_BackgroundTex,sampler_BackgroundTex,  i.background_uv);
-                float4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.main_uv);
+                float3x3 tbn_ts_ws = float3x3(tangent_ws, bitangent_ws, normal_ws);
+                // 在切线空间下的视角向量
+                float3 view_dir = normalize(GetCameraPositionWS().xyz - i.pos_ws.xyz );
+                float3 view_dir_ws = mul(tbn_ts_ws, view_dir);
+
+                // 深度uv变换
+                float2 depth_bg_uv = CaculateDepthUV(_BgDepth, view_dir_ws, i.uv);
+                float2 depth_main_uv = CaculateDepthUV(_MainDepth, view_dir_ws, i.uv);
+                depth_bg_uv += -_FlowVector2AndSpeed.xy * _Time.y * _FlowVector2AndSpeed.z;
+                
+                // 纹理采样
+                float4 bg_col = SAMPLE_TEXTURE2D(_BackgroundTex,sampler_BackgroundTex,  TRANSFORM_TEX(depth_bg_uv, _BackgroundTex));
+                float4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, TRANSFORM_TEX(depth_main_uv, _MainTex));
                 col = lerp(bg_col, col, col.a);
-                float4 frame_col = SAMPLE_TEXTURE2D(_FrameTex, sampler_FrameTex, i.frame_uv);
-                float w = 2*PI / _FrameSpeed;
-                return col + frame_col * _Light * max(sin(w*_Time.y ), 0.5) ;
+                
+                float4 frame_col = SAMPLE_TEXTURE2D(_FrameTex, sampler_FrameTex, TRANSFORM_TEX(i.uv, _FrameTex));
+                // 外框呼吸效果
+                // float w = 2*PI / _FrameSpeed;
+                // frame_col =frame_col * _Light * max(sin(w*_Time.y ), 0.5) ; 
+
+                return col + frame_col;
             }
             ENDHLSL
         }
