@@ -112,8 +112,9 @@ Shader "Custom/CardShaders/Parallax"
                 
                 float4 frame_col = SAMPLE_TEXTURE2D(_FrameTex, sampler_FrameTex, TRANSFORM_TEX(i.uv, _FrameTex));
                 // 外框呼吸效果
-                // float w = 2*PI / _FrameSpeed;
-                // frame_col =frame_col * _Light * max(sin(w*_Time.y ), 0.5) ; 
+                
+                float w = 2*PI*_FrameSpeed;
+                frame_col =frame_col * _Light * max(sin(w*_Time.y ), 0.5) ; 
 
                 return col + frame_col;
             }
